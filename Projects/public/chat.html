@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Simple Chat</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 500px;
+            background: white;
+            border: 1px solid #ddd;
+        }
+
+        .header {
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .user-info {
+            font-size: 13px;
+            font-weight: normal;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .messages {
+            height: 400px;
+            padding: 15px;
+
+            overflow-y: auto;
+
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            background: #fafafa;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        /* User 1 = RIGHT */
+        .user1 {
+            align-self: flex-end;
+            background: #dbeafe;
+            text-align: right;
+        }
+
+        /* User 2 = LEFT */
+        .user2 {
+            align-self: flex-start;
+            background: #e5e7eb;
+            text-align: left;
+        }
+
+        .message-user {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+            gap: 10px;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 10px;
+
+            border: 1px solid #ccc;
+            border-radius: 5px;
+
+            outline: none;
+            font-size: 14px;
+        }
+
+        #sendButton {
+            padding: 10px 18px;
+
+            border: none;
+            border-radius: 5px;
+
+            background: #2563eb;
+            color: white;
+
+            cursor: pointer;
+        }
+
+        #sendButton:hover {
+            background: #1d4ed8;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+    <div class="header">
+
+        Simple Chat
+
+        <div
+            class="user-info"
+            id="userInfo"
+        >
+            Connecting...
+        </div>
+
+    </div>
+
+
+    <!-- Messages -->
+    <div
+        class="messages"
+        id="messages"
+    ></div>
+
+
+    <!-- Input -->
+    <div class="input-area">
+
+        <input
+            type="text"
+            id="messageInput"
+            placeholder="Type a message..."
+        />
+
+        <button id="sendButton">
+            Send
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Socket.IO -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+    // Connect to Socket.IO /chat namespace
+    const socket = io('/chat');
+
+
+    let currentUser = null;
+
+
+    const messagesContainer =
+        document.getElementById("messages");
+
+    const messageInput =
+        document.getElementById("messageInput");
+
+    const sendButton =
+        document.getElementById("sendButton");
+
+    const userInfo =
+        document.getElementById("userInfo");
+
+
+    // -----------------------------
+    // Socket connected
+    // -----------------------------
+
+    socket.on("connect", () => {
+
+        console.log(
+            "Socket connected:",
+            socket.id
+        );
+
+    });
+
+
+    // -----------------------------
+    // User assigned
+    // -----------------------------
+
+    socket.on("user-assigned", (data) => {
+
+        currentUser = data.user;
+
+        userInfo.innerText =
+            `You are User ${currentUser}`;
+
+    });
+
+
+    // -----------------------------
+    // Receive message
+    // -----------------------------
+
+    socket.on("message:receive", (data) => {
+
+        console.log(
+            "Message received:",
+            data
+        );
+
+
+        addMessage(
+            data.user,
+            data.message
+        );
+
+    });
+
+
+    // -----------------------------
+    // Add message to UI
+    // -----------------------------
+
+    function addMessage(user, message) {
+
+        const messageElement =
+            document.createElement("div");
+
+
+        messageElement.classList.add(
+            "message"
+        );
+
+
+        // User 1 = right
+        if (user === 1) {
+
+            messageElement.classList.add(
+                "user1"
+            );
+
+        }
+
+        // User 2 = left
+        else {
+
+            messageElement.classList.add(
+                "user2"
+            );
+
+        }
+
+
+        // Username
+        const userElement =
+            document.createElement("div");
+
+        userElement.classList.add(
+            "message-user"
+        );
+
+        userElement.textContent =
+            `User ${user}`;
+
+
+        // Message
+        const textElement =
+            document.createElement("div");
+
+        textElement.textContent =
+            message;
+
+
+        // Build message
+        messageElement.appendChild(
+            userElement
+        );
+
+        messageElement.appendChild(
+            textElement
+        );
+
+
+        // Add to chat
+        messagesContainer.appendChild(
+            messageElement
+        );
+
+
+        // Scroll to bottom
+        messagesContainer.scrollTop =
+            messagesContainer.scrollHeight;
+
+    }
+
+
+    // -----------------------------
+    // Send message
+    // -----------------------------
+
+    function sendMessage() {
+
+        const message =
+            messageInput.value.trim();
+
+
+        if (!message) {
+            return;
+        }
+
+
+        console.log(
+            "Sending message:",
+            message
+        );
+
+
+        // IMPORTANT:
+        // Send an object because the server
+        // expects data.message
+
+        socket.emit("message:send", {
+
+            message: message
+
+        });
+
+
+        messageInput.value = "";
+
+        messageInput.focus();
+
+    }
+
+
+    // -----------------------------
+    // Send button
+    // -----------------------------
+
+    sendButton.addEventListener(
+        "click",
+        sendMessage
+    );
+
+
+    // -----------------------------
+    // Enter key
+    // -----------------------------
+
+    messageInput.addEventListener(
+        "keydown",
+        (event) => {
+
+            if (event.key === "Enter") {
+
+                sendMessage();
+
+            }
+
+        }
+    );
+
+
+    // -----------------------------
+    // Connection error
+    // -----------------------------
+
+    socket.on("connect_error", (error) => {
+
+        console.error(
+            "Socket connection error:",
+            error
+        );
+
+        userInfo.innerText =
+            "Connection failed";
+
+    });
+
+
+    // -----------------------------
+    // Chat error
+    // -----------------------------
+
+    socket.on("chat-error", (data) => {
+
+        alert(data.message);
+
+    });
+
+
+    // -----------------------------
+    // Disconnect
+    // -----------------------------
+
+    socket.on("disconnect", () => {
+
+        console.log(
+            "Socket disconnected"
+        );
+
+        userInfo.innerText =
+            "Disconnected";
+
+    });
+
+</script>
+
+</body>
+
+</html>
