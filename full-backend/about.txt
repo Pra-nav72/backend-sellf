@@ -1,0 +1,7 @@
+install prettier: npm i -D prettier
+--- it is generally used in project in companies so that all developers have generaly syntax
+like: tab space, singleQuotes, doubleQuotes etc.
+
+AFTER Installation:
+1. create a file .prettierrc and add prefered syntax choices
+2. create a file .prettierignore similar to .gitignore
