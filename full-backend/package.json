@@ -1,0 +1,23 @@
+{
+  "name": "full-backend",
+  "version": "1.0.0",
+  "description": "it is complete backend project using chai aur code backend playlist start from 7th video of the playlist",
+  "keywords": [
+    "backend",
+    "MERN",
+    "Node.js"
+  ],
+  "license": "ISC",
+  "author": "Pranav Kumar",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
