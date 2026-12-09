@@ -4,6 +4,15 @@ const asyncHandlers = (requestHandler) => (req, res, next) =>{
     .catch((err) => next(err))
 }
 
+// const asyncHandlers = (requestHandler) => 
+// {  **********************using {} means you have to use 'return' ************** above using () not {}
+//   return (req, res, next) =>{
+//     Promise.resolve(requestHandler(req, res, next))
+//     .catch((err) => next(err))
+//   }
+// }
+
+
 export {asyncHandlers}
 
 

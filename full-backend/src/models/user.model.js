@@ -44,7 +44,7 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: [true, "Password is required"]
     },
-    refresToken:{
+    refreshToken:{
         type: String
     }
 },{timestamps:true});
@@ -59,7 +59,7 @@ userSchema.pre("save", async function (next){ // since pre is middleware
     // if user update its username, email, or anything this should not run
 
     if(!this.isModified("password")) return next();  // if password not modified next(): skip encryption
-    this.password = bcrypt.hash(this.password, 10);
+    this.password = await bcrypt.hash(this.password, 10);
     next();
 })
 
