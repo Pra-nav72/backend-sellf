@@ -16,12 +16,11 @@ const registerUser = asyncHandlers (async (req, res)=>{
         throw new ApiErrors(400, "all fields are required");
     }
 
-    if(password.length < 8) throw new ApiErrors(400, "passwored length must be atleast 8");
 
     // check if user exists either by username or email 
     const userExist = await User.findOne({$or: [{username}, {email}]});
     
-    if(userExist) throw new ApiErrors(409, "user already exists");
+    if(userExist) throw new ApiErrors(409, "user with username or email already exists");
 
 
     // study req.files
@@ -29,10 +28,15 @@ const registerUser = asyncHandlers (async (req, res)=>{
 
     // handle images 
     const avatarLocalPath = req.files?.avatar[0]?.path; // multer add 'file' in requests
-    const coverImageLocalPath = req.file?.coverImage[0]?.path;
+
+    let coverImageLocalPath;
+    // if coverImage is not uploaded by user, to solve 'undefined' or 'null' error
+    if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length>0){
+        coverImageLocalPath = req.files.coverImage[0].path;
+    }
 
     if(!avatarLocalPath) throw new ApiErrors(400, "avatar file is required");
-    // if(!coverImageLocalPath) throw new ApiErrors(400, "avatar file is required");
+    if(!coverImageLocalPath) coverImageLocalPath="";
 
     // upload the images on cloudinary
 
@@ -60,7 +64,7 @@ const registerUser = asyncHandlers (async (req, res)=>{
 
 
     return res.status(201).json(
-        new ApiResponse(201, user, "user registered successfully");
+        new ApiResponse(201, user, "user registered successfully")
     )
 })
 

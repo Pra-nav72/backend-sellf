@@ -27,3 +27,52 @@ used in the user.model.js
 
 ## npm i cloudinary
 this package used for storing images and video files and extract their info
+
+
+
+## MULTER middleware RESULT IN "req.files"
+
+[Object: null prototype] {
+  avatar: [
+    {
+      fieldname: 'avatar',
+      originalname: 'official pic.jpeg',
+      encoding: '7bit',
+      mimetype: 'application/octet-stream',
+      path: 'public\\temp\\official pic.jpeg',
+      destination: './public/temp',
+      filename: 'official pic.jpeg',
+      size: 168043
+    }
+  ]
+}
+
+
+
+## CLOUDINARY response data
+cloudinary uploaded Result: {
+  "asset_id": "<some_random_long_number>",
+  "public_id": "<some_random_long_number>",
+  "version": <some_random_long_number>,
+  "version_id": "<some_random_long_number>",
+  "signature": "<some_random_long_number>",
+  "width": 1237,
+  "height": 1280,
+  "format": "jpg",
+  "resource_type": "image",
+  "created_at": "2026-12-09T18:12:06Z",
+  "tags": [],
+  "bytes": 168043,
+  "type": "upload",
+  "etag": "<some_random_long_number>",
+  "placeholder": false,
+  "url": "http://res.cloudinary.com/<cloud_name>/image/upload/v1796839926/<XYZ_random_alph>.jpg",
+  "secure_url": "https://res.cloudinary.com/<cloud_name>/image/upload/v1796839926/<XYZ_random_alph>.jpg",
+  "asset_folder": "",
+  "display_name": "<XYZ_random_alph>",
+  "original_filename": "official pic",
+  "original_extension": "jpeg",
+  "api_key": "api_key*********"
+}
+
+ url: http://res.cloudinary.com/<cloud_name>/image/upload/v1796839926/<XYZ_random_alph>.jpg

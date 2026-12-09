@@ -51,16 +51,15 @@ const userSchema = new mongoose.Schema({
 
 // I want to use pre before 'saving' data in db, so "save" as 1st arg
 // ()=>{} avoid this callback arrow in pre, bcoz arrow func. do not consist 'this' means it do not have any context
-// pre should must have the context of above userSchema.
+// pre should must have the context of above userSchema.    
 
-userSchema.pre("save", async function (next){ // since pre is middleware
+userSchema.pre("save", async function (){ // since pre is middleware
 
     // the password should be encrypted when 'password is modified' not any other property
     // if user update its username, email, or anything this should not run
 
-    if(!this.isModified("password")) return next();  // if password not modified next(): skip encryption
+    if(!this.isModified("password")) return;  // if password not modified next(): skip encryption
     this.password = await bcrypt.hash(this.password, 10);
-    next();
 })
 
 // The password is now encrypted then how do we check if user entered correct password while logging in

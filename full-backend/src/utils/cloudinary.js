@@ -3,7 +3,6 @@
 
 
 import { v2 as cloudinary } from "cloudinary";
-import { log } from "console";
 import fs from "fs";
 
 // Configuration
@@ -21,7 +20,11 @@ const uploadOnCloudinary = async (localFilePath) =>{
         const uploadResult = await cloudinary.uploader.upload(localFilePath, {resource_type: "auto"});
 
         // file has been uploaded successfully
-        console.log(`file has been uploaded successfully: ${uploadResult} \n url: ${uploadResult.url}`);
+        console.log(`cloudinary uploaded Result: ${JSON.stringify(uploadResult, null, 2)}`);
+        console.log(`\n url: ${uploadResult.url}`)
+
+        // unlink or delete the images after uploading to cloudinary
+        fs.unlinkSync(localFilePath);
 
         return uploadResult;
     }
