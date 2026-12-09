@@ -1,3 +1,5 @@
+## Production grade Application
+
 install prettier: npm i -D prettier
 --- it is generally used in project in companies so that all developers have generaly syntax
 like: tab space, singleQuotes, doubleQuotes etc.
@@ -5,3 +7,19 @@ like: tab space, singleQuotes, doubleQuotes etc.
 AFTER Installation:
 1. create a file .prettierrc and add prefered syntax choices
 2. create a file .prettierignore similar to .gitignore
+
+
+##  npm install mongoose-aggregate-paginate-v2
+
+this package help to aggregate mongoDB queries
+used in: video.model.js as plugin hook
+
+
+## npm i bcrypt jsonwebtoken
+
+this package used in password encryption(bcrypt) and authentication
+used in the user.model.js
+
+
+>> for password encryption we use mongoose middleware hook 'pre'
+'pre' used to perform any operation just before db execution like encrypt password before storing in db.

@@ -20,5 +20,8 @@ app.use(express.static("public"));
 // to get or set cookies
 app.use(cookieParser());
 
+app.get("/", (req, res)=>{
+    return res.status(200).json({success:true, message:"server running successfully"})
+})
 
 export {app};
