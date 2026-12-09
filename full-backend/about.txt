@@ -23,3 +23,7 @@ used in the user.model.js
 
 >> for password encryption we use mongoose middleware hook 'pre'
 'pre' used to perform any operation just before db execution like encrypt password before storing in db.
+
+
+## npm i cloudinary
+this package used for storing images and video files and extract their info
