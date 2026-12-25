@@ -4,6 +4,14 @@ import { User } from "../models/user.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {CookieOptions} from "../constants.js"
+import jwt from "jsonwebtoken"
+
+/*
+    Access Token is short lived and Refresh Token is Long lived
+    while coding 'FRONTEND' the programmer should handle, Expired Access Token error
+    When the 401 request come with expire/invalid access token
+    Then hit another 'api endpoint' like get-me/get-access-token etc along with refreshToken, after verifying it Access Token as well as refresh Token will be regenerated.
+*/
 
 // we may need to generate Access & Refresh Token multiple times
 const generateAccessAndRefreshTokens = async (userId) => {
@@ -139,4 +147,37 @@ const logoutUser = asyncHandlers(async (req, res)=>{
     .clearCookie("refreshToken", CookieOptions)
     .json(new ApiResponse(200, {}, "User logged out succesfully!"))
 })
-export {registerUser, loginUser, logoutUser}
+
+const refreshAccessToken = asyncHandlers(async(req, res)=>{
+    const incomingRefreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+
+    if(!incomingRefreshToken) throw new ApiErrors(401, "Unauthorized request!");
+
+    try {
+        const decodedToken = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+        
+        const user = await User.findById(decodedToken?._id).select("-password");
+    
+        if(!user) throw new ApiErrors(401, "Invalid Access Token");
+    
+        // match incoming refresh token with DB refresh token
+        if(incomingRefreshToken !== user?.refreshToken){
+            throw new ApiErrors("Refresh Token is expired or used!")
+        }
+    
+        // REgenerating the access & refresh token after access token expiration
+        const {accessToken, refreshToken} = await generateAccessAndRefreshTokens(user._id);
+        return res.status(200)
+        .cookie("accessToken", accessToken, CookieOptions)
+        .cookie("refreshToken", refreshToken, CookieOptions)
+        .json( new ApiResponse (200,
+            {accessToken, refreshToken},
+            "Access Token refreshed!"
+        ))
+    } catch (error) {
+        throw new ApiErrors(401, error?.message || "Something went Wrong while refreshing ACCESS TOKEN")
+    }
+})
+
+
+export {registerUser, loginUser, logoutUser, refreshAccessToken}
