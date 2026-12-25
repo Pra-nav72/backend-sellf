@@ -1,5 +1,6 @@
 import multer from "multer";
-import crypto from "crypto";
+import crypto from "node:crypto";
+import path from "node:path";
 
 // copied from multer npm page: https://www.npmjs.com/package/multer
 const storage = multer.diskStorage({
@@ -7,8 +8,7 @@ const storage = multer.diskStorage({
     cb(null, "./public/temp")
   },
   filename: function (req, file, cb) {
-    //   cb(null, file.fieldname + '-' + Date.now())  no need to store unique file becoz it store temporarily
-    cb(null, file.originalname)
+    cb(null, `${crypto.randomUUID()}${path.extname(file.originalname)}`)
   }
 })
 

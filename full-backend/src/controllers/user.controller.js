@@ -21,7 +21,6 @@ const generateAccessAndRefreshTokens = async (userId) => {
         const accessToken = user.generateAccessToken()
         const refreshToken = user.generateRefreshToken()
 
-        console.log(accessToken, refreshToken)
         // we need to save the refreshToken in DB
         user.refreshToken = refreshToken;
         // to avoid validation check for other fields like password which is not modified here while saving
@@ -37,26 +36,25 @@ const registerUser = asyncHandlers (async (req, res)=>{
     const {username, fullname, password, email} = req.body;
 
     // validations
-    if(
-        [
-            username, fullname, password, email
-        ].some((field)=>field?.trim() === "")
-    ){
+    if([username, fullname, password, email].some(
+        (field) => typeof field !== "string" || !field.trim()
+    )){
         throw new ApiErrors(400, "all fields are required");
     }
 
+    const normalizedUsername = username.trim().toLowerCase();
+    const normalizedFullname = fullname.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     // check if user exists either by username or email 
-    const userExist = await User.findOne({$or: [{username}, {email}]});
+    const userExist = await User.findOne({
+        $or: [{username: normalizedUsername}, {email: normalizedEmail}]
+    });
     
     if(userExist) throw new ApiErrors(409, "username or email already exists");
 
-
-    // study req.files
-    console.log(req.files)
-
     // handle images: we've named 'avatar' as filename in middleware route 
-    const avatarLocalPath = req.files?.avatar[0]?.path; // multer add 'file' in requests
+    const avatarLocalPath = req.files?.avatar?.[0]?.path;
 
     let coverImageLocalPath;
     // if coverImage is not uploaded by user, to solve 'undefined' or 'null' error
@@ -72,14 +70,14 @@ const registerUser = asyncHandlers (async (req, res)=>{
     const avatar = await uploadOnCloudinary(avatarLocalPath);
     const coverImage = await uploadOnCloudinary(coverImageLocalPath);
 
-    if(!avatar) throw new ApiErrors(400, "avatar file is required");
+    if(!avatar?.url) throw new ApiErrors(500, "Unable to upload avatar image");
 
 
     // create the database entry
     const newUser = await User.create({
-        username: username.toLowerCase(), 
-        fullname: fullname.toLowerCase(), 
-        email: email.toLowerCase(), 
+        username: normalizedUsername,
+        fullname: normalizedFullname,
+        email: normalizedEmail,
         password, 
         avatar: avatar.url, 
         coverImage: coverImage?.url || "",
@@ -125,7 +123,7 @@ const loginUser = asyncHandlers(async (req, res)=>{
             200, 
             // here tokens are send bcoz it may be handled by mobile based frontend
             {user: loggedInUser, accessToken, refreshToken}, 
-            "user logged in succesfully"
+            "user logged in successfully"
         )
     )
 
@@ -137,15 +135,14 @@ const logoutUser = asyncHandlers(async (req, res)=>{
     // finding user using req.user added through middleware after verifying accessToken 
     await User.findByIdAndUpdate(
         req.user._id, 
-        {$set: {refreshToken: undefined}}, 
-        {new: true}  // return the updated data instead of previous outdated/modified
+        {$unset: {refreshToken: 1}}
     )
 
     // remove tokens from the cookie
     return res.status(200)
     .clearCookie("accessToken", CookieOptions)
     .clearCookie("refreshToken", CookieOptions)
-    .json(new ApiResponse(200, {}, "User logged out succesfully!"))
+    .json(new ApiResponse(200, {}, "User logged out successfully!"))
 })
 
 const refreshAccessToken = asyncHandlers(async(req, res)=>{
@@ -162,7 +159,7 @@ const refreshAccessToken = asyncHandlers(async(req, res)=>{
     
         // match incoming refresh token with DB refresh token
         if(incomingRefreshToken !== user?.refreshToken){
-            throw new ApiErrors("Refresh Token is expired or used!")
+            throw new ApiErrors(401, "Refresh token is expired or used!")
         }
     
         // REgenerating the access & refresh token after access token expiration
@@ -181,13 +178,19 @@ const refreshAccessToken = asyncHandlers(async(req, res)=>{
 
 const changeCurrentPassword = asyncHandlers(async(req, res)=>{
     const {oldPassword, newPassword} = req.body;
+    if(typeof oldPassword !== "string" || !oldPassword ||
+        typeof newPassword !== "string" || !newPassword){
+        throw new ApiErrors(400, "Old and new passwords are required!");
+    }
+
     const user = await User.findById(req.user?._id)
+    if(!user) throw new ApiErrors(404, "User not found!");
 
     const isPasswordValid = await user.isPasswordCorrect(oldPassword)
     if(!isPasswordValid) throw new ApiErrors(400, "Invalid old password!");
 
     user.password = newPassword
-    await user.save({validateBeforeSave: false})
+    await user.save()
 
     return res.status(200).json(new ApiResponse(200, {}, "Password changed successfully!"))
 })
@@ -196,63 +199,53 @@ const getCurrentUser = asyncHandlers(async(req, res)=>{
     return res.status(200)
     .json(new ApiResponse(200, 
         req.user, 
-        "current user fetched succesfully")
+        "current user fetched successfully")
     )
 })
 
 const updateAccountDetails = asyncHandlers(async (req, res)=>{
-    try {
-        const {fullname, email} = req.body;
-        if(fullname === undefined && email === undefined){
-            throw new ApiErrors(400, "At least one field required!")
-        }
-
-        // find user based on req.user._id in middleware
-        const user = await User.findById(req.user?._id);
-
-        if(!user) throw new ApiErrors(404, "User not found!");
-
-        // check fullname
-        if(fullname !== undefined){
-            if(!fullname.trim()){
-                throw new ApiErrors(400, "fullname cannot be empty!")
-            }
-        }
-        user.fullname = fullname;
-
-        // check email
-        if(email !== undefined){
-            const normalizedEmail = email.trim().toLowerCase();
-            if(!normalizedEmail){
-                throw new ApiErrors(400, "email cannot be empty!")
-            }
-        }
-
-        // check if email exist with other user
-        const existedEmail = await User.find(
-            {
-                email: normalizedEmail,
-                _id: {$ne: user._id}
-            }
-        );
-
-        if(existedEmail){
-            throw new ApiErrors(409, "email already in use");
-        }
-        user.email = normalizedEmail;
-
-        const updatedUser = await user.save({validateBeforeSave: false});
-
-        return res.status(200)
-        .json(new ApiResponse(
-            200,
-            {user: updatedUser},
-            "Account details updated successfully!"
-        ));
-
-    } catch (error) {
-        throw new ApiErrors(400, error?.message || "Something went wrong while updating account details")
+    const {fullname, email} = req.body;
+    if(fullname === undefined && email === undefined){
+        throw new ApiErrors(400, "At least one field required!");
     }
+
+    const updates = {};
+    if(fullname !== undefined){
+        if(typeof fullname !== "string" || !fullname.trim()){
+            throw new ApiErrors(400, "Fullname cannot be empty!");
+        }
+        updates.fullname = fullname.trim().toLowerCase();
+    }
+
+    if(email !== undefined){
+        if(typeof email !== "string" || !email.trim()){
+            throw new ApiErrors(400, "Email cannot be empty!");
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const existingUser = await User.findOne({
+            email: normalizedEmail,
+            _id: {$ne: req.user._id}
+        });
+        if(existingUser){
+            throw new ApiErrors(409, "Email already in use");
+        }
+        updates.email = normalizedEmail;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+        req.user._id,
+        {$set: updates},
+        {new: true, runValidators: true}
+    ).select("-password -refreshToken");
+
+    if(!updatedUser) throw new ApiErrors(404, "User not found!");
+
+    return res.status(200).json(new ApiResponse(
+        200,
+        {user: updatedUser},
+        "Account details updated successfully!"
+    ));
 })
 
 const updateUserAvatar = asyncHandlers(async (req, res)=>{
@@ -262,13 +255,15 @@ const updateUserAvatar = asyncHandlers(async (req, res)=>{
 
     const avatar = await uploadOnCloudinary(avatarLocalpath);
 
-    if(!avatar.url) throw new ApiErrors(400, "Error while uploading Avatar image file on cloudinary");
+    if(!avatar?.url) throw new ApiErrors(500, "Unable to upload avatar image");
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {$set:{avatar: avatar.url}},
         {new: true}
-    ).select("-password")
+    ).select("-password -refreshToken")
+
+    if(!user) throw new ApiErrors(404, "User not found!");
 
     return res.status(200)
     .json(new ApiResponse(
@@ -285,13 +280,15 @@ const updateUserCoverImage = asyncHandlers(async (req, res)=>{
 
     const coverImage = await uploadOnCloudinary(coverImageLocalpath);
 
-    if(!coverImage.url) throw new ApiErrors(400, "Error while uploading cover image file on cloudinary");
+    if(!coverImage?.url) throw new ApiErrors(500, "Unable to upload cover image");
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {$set:{coverImage: coverImage.url}},
         {new: true}
-    ).select("-password")
+    ).select("-password -refreshToken")
+
+    if(!user) throw new ApiErrors(404, "User not found!");
 
     return res.status(200)
     .json(new ApiResponse(

@@ -1,6 +1,6 @@
 import {Router} from "express";
 import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage } from "../controllers/user.controller.js"
-import {upload} from "../middlewares/multer.middlerware.js"
+import {upload} from "../middlewares/multer.middleware.js"
 import { authenticateUser } from "../middlewares/auth.middleware.js";
 
 const router = Router();
@@ -8,7 +8,7 @@ const router = Router();
 
 // Register User
 router.route("/register").post(
-    // middlerware for storing images from form data
+    // Middleware for storing images from form data
     upload.fields([
         {
             name: "avatar",
@@ -43,15 +43,15 @@ router.route("/modify-details").patch(authenticateUser, updateAccountDetails)
 
 // update User avatar
 router.route("/change-avatar").patch(
-    upload.single("avatar"),
     authenticateUser,
+    upload.single("avatar"),
     updateUserAvatar
 )
 
 // update user Cover Image
 router.route("/change-cover-image").patch(
-    upload.single("coverImage"),
     authenticateUser,
+    upload.single("coverImage"),
     updateUserCoverImage
 )
 

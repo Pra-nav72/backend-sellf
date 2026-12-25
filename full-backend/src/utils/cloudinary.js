@@ -3,7 +3,7 @@
 
 
 import { v2 as cloudinary } from "cloudinary";
-import fs from "fs";
+import fs from "node:fs/promises";
 
 // Configuration
 cloudinary.config({ 
@@ -13,26 +13,24 @@ cloudinary.config({
 });
 
 const uploadOnCloudinary = async (localFilePath) =>{
-    try{
-        if (!localFilePath) return null;
-        
-        // upload the file on cloudinary
-        const uploadResult = await cloudinary.uploader.upload(localFilePath, {resource_type: "auto"});
+    if (!localFilePath) return null;
 
-        // file has been uploaded successfully
-        console.log(`cloudinary uploaded Result: ${JSON.stringify(uploadResult, null, 2)}`);
-        console.log(`\n url: ${uploadResult.url}`)
-
-        // unlink or delete the images after uploading to cloudinary
-        fs.unlinkSync(localFilePath);
-
-        return uploadResult;
+    let uploadResult;
+    try {
+        uploadResult = await cloudinary.uploader.upload(localFilePath, {resource_type: "auto"});
+    } catch (error) {
+        try {
+            await fs.unlink(localFilePath);
+        } catch (cleanupError) {
+            if (cleanupError.code !== "ENOENT") {
+                console.error("Unable to remove temporary upload:", cleanupError);
+            }
+        }
+        throw error;
     }
-    catch(error){
-        fs.unlinkSync(localFilePath); // remove the locally save temp. file as operation got failed
 
-        console.log(`unable to upload file on cloudinary: ${error}`)
-    }
+    await fs.unlink(localFilePath);
+    return uploadResult;
 }
 
 export {uploadOnCloudinary}
