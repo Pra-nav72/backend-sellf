@@ -3,6 +3,27 @@ import { ApiErrors } from "../utils/ApiErrors.js"
 import { User } from "../models/user.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
+import {CookieOptions} from "../constants.js"
+
+// we may need to generate Access & Refresh Token multiple times
+const generateAccessAndRefreshTokens = async (userId) => {
+    try {
+        const user = await User.findById(userId);
+
+        const accessToken = user.generateAccessToken()
+        const refreshToken = user.generateRefreshToken()
+
+        console.log(accessToken, refreshToken)
+        // we need to save the refreshToken in DB
+        user.refreshToken = refreshToken;
+        // to avoid validation check for other fields like password which is not modified here while saving
+        await user.save({validateBeforeSave: false}); 
+
+        return {accessToken, refreshToken}
+    } catch (error) {
+        throw new ApiErrors(500, error?.message || "Something went wrong while creating Access and Refresh Token!");
+    }
+}
 
 const registerUser = asyncHandlers (async (req, res)=>{
     const {username, fullname, password, email} = req.body;
@@ -20,13 +41,13 @@ const registerUser = asyncHandlers (async (req, res)=>{
     // check if user exists either by username or email 
     const userExist = await User.findOne({$or: [{username}, {email}]});
     
-    if(userExist) throw new ApiErrors(409, "user with username or email already exists");
+    if(userExist) throw new ApiErrors(409, "username or email already exists");
 
 
     // study req.files
     console.log(req.files)
 
-    // handle images 
+    // handle images: we've named 'avatar' as filename in middleware route 
     const avatarLocalPath = req.files?.avatar[0]?.path; // multer add 'file' in requests
 
     let coverImageLocalPath;
@@ -68,6 +89,54 @@ const registerUser = asyncHandlers (async (req, res)=>{
     )
 })
 
+const loginUser = asyncHandlers(async (req, res)=>{
+    const {username, email, password} = req.body;
 
+    // Validations
+    if(!(username || email) || !password) throw new ApiErrors(400, "all fields are required");
 
-export {registerUser}
+    const user = await User.findOne({$or: [{username}, {email}]});
+
+    if(!user) throw new ApiErrors(404, "user does not exist!");
+
+    // User is mongoose model, that's why custom method can't be accessed by it. (user here is an instance of User found using credentials)
+    const isPasswordValid = await user.isPasswordCorrect(password);
+
+    if(!isPasswordValid) throw new ApiErrors(400, "Invalid user credentials!");
+
+    const {accessToken, refreshToken} = await generateAccessAndRefreshTokens(user._id);
+
+    // optional: 'user' here do not have refreshToken but it has password data
+    const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+
+    return res.status(200)
+    .cookie("accessToken", accessToken, CookieOptions)
+    .cookie("refreshToken", refreshToken, CookieOptions)
+    .json(
+        new ApiResponse(
+            200, 
+            // here tokens are send bcoz it may be handled by mobile based frontend
+            {user: loggedInUser, accessToken, refreshToken}, 
+            "user logged in succesfully"
+        )
+    )
+
+})
+
+const logoutUser = asyncHandlers(async (req, res)=>{
+    // for logout: remove refresh & access tokens from DB and Cookies
+
+    // finding user using req.user added through middleware after verifying accessToken 
+    await User.findByIdAndUpdate(
+        req.user._id, 
+        {$set: {refreshToken: undefined}}, 
+        {new: true}  // return the updated data instead of previous outdated/modified
+    )
+
+    // remove tokens from the cookie
+    return res.status(200)
+    .clearCookie("accessToken", CookieOptions)
+    .clearCookie("refreshToken", CookieOptions)
+    .json(new ApiResponse(200, {}, "User logged out succesfully!"))
+})
+export {registerUser, loginUser, logoutUser}
