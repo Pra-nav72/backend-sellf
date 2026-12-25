@@ -179,5 +179,136 @@ const refreshAccessToken = asyncHandlers(async(req, res)=>{
     }
 })
 
+const changeCurrentPassword = asyncHandlers(async(req, res)=>{
+    const {oldPassword, newPassword} = req.body;
+    const user = await User.findById(req.user?._id)
 
-export {registerUser, loginUser, logoutUser, refreshAccessToken}
+    const isPasswordValid = await user.isPasswordCorrect(oldPassword)
+    if(!isPasswordValid) throw new ApiErrors(400, "Invalid old password!");
+
+    user.password = newPassword
+    await user.save({validateBeforeSave: false})
+
+    return res.status(200).json(new ApiResponse(200, {}, "Password changed successfully!"))
+})
+
+const getCurrentUser = asyncHandlers(async(req, res)=>{
+    return res.status(200)
+    .json(new ApiResponse(200, 
+        req.user, 
+        "current user fetched succesfully")
+    )
+})
+
+const updateAccountDetails = asyncHandlers(async (req, res)=>{
+    try {
+        const {fullname, email} = req.body;
+        if(fullname === undefined && email === undefined){
+            throw new ApiErrors(400, "At least one field required!")
+        }
+
+        // find user based on req.user._id in middleware
+        const user = await User.findById(req.user?._id);
+
+        if(!user) throw new ApiErrors(404, "User not found!");
+
+        // check fullname
+        if(fullname !== undefined){
+            if(!fullname.trim()){
+                throw new ApiErrors(400, "fullname cannot be empty!")
+            }
+        }
+        user.fullname = fullname;
+
+        // check email
+        if(email !== undefined){
+            const normalizedEmail = email.trim().toLowerCase();
+            if(!normalizedEmail){
+                throw new ApiErrors(400, "email cannot be empty!")
+            }
+        }
+
+        // check if email exist with other user
+        const existedEmail = await User.find(
+            {
+                email: normalizedEmail,
+                _id: {$ne: user._id}
+            }
+        );
+
+        if(existedEmail){
+            throw new ApiErrors(409, "email already in use");
+        }
+        user.email = normalizedEmail;
+
+        const updatedUser = await user.save({validateBeforeSave: false});
+
+        return res.status(200)
+        .json(new ApiResponse(
+            200,
+            {user: updatedUser},
+            "Account details updated successfully!"
+        ));
+
+    } catch (error) {
+        throw new ApiErrors(400, error?.message || "Something went wrong while updating account details")
+    }
+})
+
+const updateUserAvatar = asyncHandlers(async (req, res)=>{
+    const avatarLocalpath = req.file?.path;
+
+    if(!avatarLocalpath) throw new ApiErrors(400, "Avatar image file is missing");
+
+    const avatar = await uploadOnCloudinary(avatarLocalpath);
+
+    if(!avatar.url) throw new ApiErrors(400, "Error while uploading Avatar image file on cloudinary");
+
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {$set:{avatar: avatar.url}},
+        {new: true}
+    ).select("-password")
+
+    return res.status(200)
+    .json(new ApiResponse(
+        200,
+        user,
+        "User avatar image updated successfully!"
+    ))
+})
+
+const updateUserCoverImage = asyncHandlers(async (req, res)=>{
+    const coverImageLocalpath = req.file?.path;
+
+    if(!coverImageLocalpath) throw new ApiErrors(400, "Cover image file is missing");
+
+    const coverImage = await uploadOnCloudinary(coverImageLocalpath);
+
+    if(!coverImage.url) throw new ApiErrors(400, "Error while uploading cover image file on cloudinary");
+
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {$set:{coverImage: coverImage.url}},
+        {new: true}
+    ).select("-password")
+
+    return res.status(200)
+    .json(new ApiResponse(
+        200,
+        user,
+        "User cover image updated successfully!"
+    ))
+})
+
+export {
+    registerUser, 
+    loginUser, 
+    logoutUser, 
+    refreshAccessToken, 
+    changeCurrentPassword, 
+    getCurrentUser,
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUserCoverImage,
+}
