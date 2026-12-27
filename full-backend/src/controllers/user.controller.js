@@ -298,6 +298,83 @@ const updateUserCoverImage = asyncHandlers(async (req, res)=>{
     ))
 })
 
+const getUserChannelProfile = asyncHandlers(async(req, res)=>{
+    // when user clicks on the channel profile, url paramenter appended with channel's username
+    const {username} = req.params;
+
+    if(!username?.trim()) throw new ApiErrors(400, "empty username parameters");
+
+    // use aggregation pipeline to find the user using username and add extra fields to user such as total Subscriber Count, total channel it subscribed to, and if you are subscribed to this channel or not
+
+    // TO UNDERSTAND this: go to './about.txt' at line 82
+    const channel = await User.aggregate([
+        {
+            // all usernames stored in lower-case in DB
+            $match: {username: username?.toLowerCase()}
+        },
+        {
+            // find all the subscriber in Subscription collection/Model
+            $lookup:{
+                from: "subscriptions", // Subscription❌ ---> subscriptions✅
+                // in DB, the collection name is in lowerCase with 's' at the end (plural)
+                localField: "_id",
+                foreignField: "channel", // all the docs which has 'channel'/user
+                as: "subscribers"   // returns an ARRAY of objects
+            }
+        },
+        {
+            // find all the channels that 'username' has subscribed to in Subscription Model
+            $lookup:{
+                from: "subscriptions", // Subscription❌ ---> subscriptions✅
+                localField: "_id",
+                foreignField: "subscriber", // channels that I've subcribed
+                as: "channelSubscribedTo"   // returns an ARRAY of objects
+            }
+        },
+        {
+            // add the extra fields(subscription details) to User model
+            $addFields:{
+                subscribersCount:{ $size: "$subscribers" }, // line 322
+                channelsSubscribedToCount: { $size: "$channelSubscribedTo" }, // line 331
+                // check if you are a subscriber of the channel or not.
+                // if your _id(bcoz this is authenticated route) is in object subscribers
+                isSubscribed: {
+                    $cond:{
+                        if:{$in: [req.user?._id, "$subscribers.subscriber"]}, // $in used with object/array
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            // project the requied fields as output
+            $project:{
+                fullname: 1,
+                username: 1,
+                subscribersCount: 1,
+                channelsSubscribedToCount: 1,
+                isSubscribed: 1,
+                avatar: 1,
+                coverImage: 1,
+                email: 1,
+            }
+        }
+    ])
+
+    if(!channel?.length) throw new ApiErrors(404, "Channel does not exist!");
+
+    // check channel value: 
+    console.log(channel)// returns array
+
+    return res.status(200)
+    .json(new ApiResponse(
+        200,
+        channel[0],
+        "User channel fetched successfully"
+    ))
+})
+
 export {
     registerUser, 
     loginUser, 
@@ -308,4 +385,5 @@ export {
     updateAccountDetails,
     updateUserAvatar,
     updateUserCoverImage,
+    getUserChannelProfile,
 }

@@ -1,5 +1,5 @@
 import {Router} from "express";
-import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage } from "../controllers/user.controller.js"
+import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage, getUserChannelProfile } from "../controllers/user.controller.js"
 import {upload} from "../middlewares/multer.middleware.js"
 import { authenticateUser } from "../middlewares/auth.middleware.js";
 
@@ -54,5 +54,8 @@ router.route("/change-cover-image").patch(
     upload.single("coverImage"),
     updateUserCoverImage
 )
+
+// check channel's profile
+router.route("/:username").get(authenticateUser, getUserChannelProfile)
 
 export default router;

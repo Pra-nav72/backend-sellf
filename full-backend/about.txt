@@ -76,3 +76,8 @@ cloudinary uploaded Result: {
 }
 
  url: http://res.cloudinary.com/<cloud_name>/image/upload/v1796839926/<XYZ_random_alph>.jpg
+
+
+
+### For 'Subcription Model' working & implementations 
+watch:::  https://www.youtube.com/watch?v=4_Ge2QEcT8k&list=PLu71SKxNbfoBGh_8p_NS-ZAh6v7HhYqHW&index=19
