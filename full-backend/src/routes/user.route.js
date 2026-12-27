@@ -1,5 +1,5 @@
 import {Router} from "express";
-import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage, getUserChannelProfile } from "../controllers/user.controller.js"
+import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage, getUserChannelProfile, getWatchHistory } from "../controllers/user.controller.js"
 import {upload} from "../middlewares/multer.middleware.js"
 import { authenticateUser } from "../middlewares/auth.middleware.js";
 
@@ -57,5 +57,9 @@ router.route("/change-cover-image").patch(
 
 // check channel's profile
 router.route("/:username").get(authenticateUser, getUserChannelProfile)
+
+
+// get Watch history
+router.route("/watch-history").get(authenticateUser, getWatchHistory);
 
 export default router;

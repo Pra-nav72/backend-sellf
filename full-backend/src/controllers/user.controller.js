@@ -5,6 +5,7 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {CookieOptions} from "../constants.js"
 import jwt from "jsonwebtoken"
+import mongoose from "mongoose"
 
 /*
     Access Token is short lived and Refresh Token is Long lived
@@ -375,6 +376,62 @@ const getUserChannelProfile = asyncHandlers(async(req, res)=>{
     ))
 })
 
+const getWatchHistory = asyncHandlers(async (req, res)=>{
+    const user = await User.aggregate([
+        {
+            $match: {  // converting string to objectId(req.user._id)
+                _id: new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $lookup:{
+                from: "videos", // Video ---> videos in mongoDB collection
+                localField: "watchHistory",
+                foreignField: "_id",
+                as: "watchHistory",
+                // create a sub-pipeline for fetching video uploader details(Video modlel)
+                pipeline: [ // owner field
+                    {
+                        $lookup:{
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [ // only display certian uploader details not all
+                                {
+                                    $project:{
+                                        fullname: 1,
+                                        username: 1,
+                                        avatar: 1,
+                                        createdAt: 1,
+
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        // This is converting array into object for sending data to frontend to ease the implementation
+                        // we override the 'owner' field (created 'as' in $lookup)
+                        $addFields:{
+                            owner:{
+                                $first: "$owner" // first object from the array owner, line:399
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ])
+
+    return res.status(200)
+    .json(new ApiResponse(
+        200,
+        user[0].watchHistory,
+        "Watch history fetched successfully"     
+    ))
+})
+
 export {
     registerUser, 
     loginUser, 
@@ -386,4 +443,5 @@ export {
     updateUserAvatar,
     updateUserCoverImage,
     getUserChannelProfile,
+    getWatchHistory,
 }
