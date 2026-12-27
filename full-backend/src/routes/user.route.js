@@ -1,5 +1,17 @@
 import {Router} from "express";
-import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar, updateUserCoverImage, getUserChannelProfile, getWatchHistory } from "../controllers/user.controller.js"
+import { 
+    registerUser, 
+    loginUser, 
+    logoutUser, 
+    refreshAccessToken, 
+    changeCurrentPassword, 
+    getCurrentUser, 
+    updateAccountDetails, 
+    updateUserAvatar, 
+    updateUserCoverImage, 
+    getUserChannelProfile, 
+    getWatchHistory 
+} from "../controllers/user.controller.js"
 import {upload} from "../middlewares/multer.middleware.js"
 import { authenticateUser } from "../middlewares/auth.middleware.js";
 
@@ -39,24 +51,24 @@ router.route("/change-password").patch(authenticateUser, changeCurrentPassword)
 router.route("/get-me").post(authenticateUser, getCurrentUser)
 
 // Update User Account details
-router.route("/modify-details").patch(authenticateUser, updateAccountDetails)
+router.route("/update-account").patch(authenticateUser, updateAccountDetails)
 
 // update User avatar
-router.route("/change-avatar").patch(
+router.route("/avatar").patch(
     authenticateUser,
     upload.single("avatar"),
     updateUserAvatar
 )
 
 // update user Cover Image
-router.route("/change-cover-image").patch(
+router.route("/cover-image").patch(
     authenticateUser,
     upload.single("coverImage"),
     updateUserCoverImage
 )
 
 // check channel's profile
-router.route("/:username").get(authenticateUser, getUserChannelProfile)
+router.route("/channel/:username").get(authenticateUser, getUserChannelProfile)
 
 
 // get Watch history
